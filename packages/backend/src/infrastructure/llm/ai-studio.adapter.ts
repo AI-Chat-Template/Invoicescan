@@ -61,7 +61,7 @@ Responde con este JSON (y nada más):
 
 // ─── Adapter ─────────────────────────────────────────────────────────────────
 
-const LLM_TIMEOUT_MS = 30_000;
+const DEFAULT_LLM_TIMEOUT_MS = 120_000;
 
 export class AIStudioAdapter implements LLMPort {
   private readonly client: GoogleGenerativeAI;
@@ -69,6 +69,7 @@ export class AIStudioAdapter implements LLMPort {
   constructor(
     private readonly apiKey: string,
     private readonly model: string = 'gemini-1.5-flash',
+    private readonly timeoutMs: number = DEFAULT_LLM_TIMEOUT_MS,
   ) {
     this.client = new GoogleGenerativeAI(apiKey);
   }
@@ -93,18 +94,9 @@ export class AIStudioAdapter implements LLMPort {
 
       const prompt = buildPrompt(ocrText);
 
-      const timeout = new Promise<never>((_, reject) =>
-        setTimeout(
-          () =>
-            reject(new Error(`LLM timed out after ${LLM_TIMEOUT_MS / 1000}s`)),
-          LLM_TIMEOUT_MS,
-        ),
-      );
-
-      const response = await Promise.race([
-        generativeModel.generateContent(prompt),
-        timeout,
-      ]);
+      const response = await generativeModel.generateContent(prompt, {
+        timeout: this.timeoutMs,
+      });
       const rawText = response.response.text();
 
       // Eliminar posibles markdown fences (```json ... ```) que devuelva el LLM

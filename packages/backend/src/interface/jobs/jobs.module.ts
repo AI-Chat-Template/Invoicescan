@@ -93,7 +93,14 @@ const JOBS_AUDIT_TOKEN = AUDIT_PORT_TOKEN;
         const apiKey = config.get<string>('AISTUDIO_API_KEY') ?? '';
         const model =
           config.get<string>('AISTUDIO_MODEL') ?? 'gemini-1.5-flash';
-        return new AIStudioAdapter(apiKey, model);
+        const timeoutMs = Number(config.get<string>('AISTUDIO_TIMEOUT_MS'));
+        return new AIStudioAdapter(
+          apiKey,
+          model,
+          Number.isSafeInteger(timeoutMs) && timeoutMs >= 1 && timeoutMs <= 300_000
+            ? timeoutMs
+            : undefined,
+        );
       },
       inject: [ConfigService],
     },
