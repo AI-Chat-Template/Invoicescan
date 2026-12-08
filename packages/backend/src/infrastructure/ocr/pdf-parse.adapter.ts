@@ -1,5 +1,4 @@
 import { ok, err, Result } from 'neverthrow';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { OcrPort, OcrResult } from '../../application/ports/ocr.port';
 import { OcrError } from '../../domain/errors/ocr.errors';
 
@@ -19,6 +18,7 @@ import { OcrError } from '../../domain/errors/ocr.errors';
 export class PdfParseAdapter implements OcrPort {
   async extractText(buffer: Buffer): Promise<Result<OcrResult, OcrError>> {
     try {
+      const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
       const uint8 = new Uint8Array(buffer);
       const loadingTask = getDocument({
         data: uint8,
