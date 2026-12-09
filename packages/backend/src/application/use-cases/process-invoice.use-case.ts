@@ -1,4 +1,4 @@
-import { ok, err, Result } from 'neverthrow';
+import { ok, err, Result, ResultAsync } from 'neverthrow';
 import { randomUUID } from 'crypto';
 import { trace, SpanStatusCode } from '@opentelemetry/api';
 import { InvoiceRepository } from '../../domain/repositories';
@@ -7,7 +7,10 @@ import { InvoiceEvent } from '../../domain/entities/invoice-event.entity';
 import { InvoiceStatusEnum } from '../../domain/value-objects';
 import { StoragePort, AuditPort, OcrPort, LLMPort } from '../ports';
 import { DomainError } from '../../domain/errors/domain.error';
-import { InvoiceNotFoundError } from '../../domain/errors';
+import {
+  ExtractionFailedError,
+  InvoiceNotFoundError,
+} from '../../domain/errors';
 import { ExtractedData } from '../../domain/entities/invoice.entity';
 import {
   invoicesProcessedCounter,
@@ -102,11 +105,16 @@ export class ProcessInvoiceUseCase {
       uploaderId,
     );
 
-    // 3. Cargar el PDF desde storage
-    const buffer = await this.storage.get(invoice.getFilePath());
-
-    // 4. OCR
-    const ocrResult = await this.ocr.extractText(buffer);
+    const download = await ResultAsync.fromThrowable(
+      () => this.storage.get(invoice.getFilePath()),
+      () =>
+        new ExtractionFailedError(
+          'Could not download the invoice PDF from storage.',
+        ),
+    )();
+    const ocrResult = download.isErr()
+      ? err(download.error)
+      : await this.ocr.extractText(download.value);
 
     if (ocrResult.isErr()) {
       // OCR falló → VALIDATION_FAILED
