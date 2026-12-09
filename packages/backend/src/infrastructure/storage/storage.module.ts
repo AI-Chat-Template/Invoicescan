@@ -19,6 +19,7 @@ import { SupabaseStorageAdapter } from './supabase-storage.adapter';
         const url = process.env.SUPABASE_URL?.trim();
         const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
         const bucket = process.env.SUPABASE_STORAGE_BUCKET?.trim();
+
         if (url && key && bucket) return new SupabaseStorageAdapter(url, key, bucket);
         if (url || key || bucket || process.env.VERCEL === '1') {
           throw new Error('Invoice storage requires SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_STORAGE_BUCKET.');
