@@ -1,2 +1,13 @@
 packages:
   - 'packages/*'
+allowBuilds:
+  '@nestjs/core': false
+  '@swc/core': false
+  bcrypt: false
+  core-js: false
+  esbuild: false
+  msgpackr-extract: false
+  msw: false
+  protobufjs: false
+  sharp: false
+  tesseract.js: false
